@@ -1,0 +1,9 @@
+# ML dataset
+*.csv
+
+# Trained ML model
+*.pkl
+
+# Python cache
+__pycache__/
+*.pyc
