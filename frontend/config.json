@@ -1,0 +1,65 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "src": "src/pages/Home.tsx"
+    }
+  ],
+  "components": [
+    {
+      "name": "Benefits",
+      "src": "src/components/Benefits.tsx",
+      "route": "/preview/benefits"
+    },
+    {
+      "name": "Button",
+      "src": "src/components/Button.tsx",
+      "route": "/preview/button"
+    },
+    {
+      "name": "FeaturedProducts",
+      "src": "src/components/FeaturedProducts.tsx",
+      "route": "/preview/featured-products"
+    },
+    {
+      "name": "Footer",
+      "src": "src/components/Footer.tsx",
+      "route": "/preview/footer"
+    },
+    {
+      "name": "Header",
+      "src": "src/components/Header.tsx",
+      "route": "/preview/header"
+    },
+    {
+      "name": "Hero",
+      "src": "src/components/Hero.tsx",
+      "route": "/preview/hero"
+    },
+    {
+      "name": "HowItWorks",
+      "src": "src/components/HowItWorks.tsx",
+      "route": "/preview/how-it-works"
+    },
+    {
+      "name": "Logo",
+      "src": "src/components/Logo.tsx",
+      "route": "/preview/logo"
+    },
+    {
+      "name": "ProductCard",
+      "src": "src/components/ProductCard.tsx",
+      "route": "/preview/product-card"
+    },
+    {
+      "name": "SearchBar",
+      "src": "src/components/SearchBar.tsx",
+      "route": "/preview/search-bar"
+    },
+    {
+      "name": "SectionHeading",
+      "src": "src/components/SectionHeading.tsx",
+      "route": "/preview/section-heading"
+    }
+  ]
+}
