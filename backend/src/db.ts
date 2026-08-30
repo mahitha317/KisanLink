@@ -1,74 +1,54 @@
-import Database from "better-sqlite3";
-import path from "path";
+import "dotenv/config";
+import { Pool, PoolClient, QueryResultRow } from "pg";
 import { randomUUID } from "crypto";
 
-const DB_PATH = process.env.DATABASE_PATH || path.join(__dirname, "..", "kisanlink.db");
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL is not set in .env");
+}
 
-export const db = new Database(DB_PATH);
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false,
+  },
+});
 
-db.exec(`
-CREATE TABLE IF NOT EXISTS users (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE,
-  phone TEXT NOT NULL,
-  location TEXT NOT NULL,
-  passwordHash TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('farmer','buyer')),
-  createdAt TEXT NOT NULL DEFAULT (datetime('now'))
-);
+export async function query<T extends QueryResultRow = QueryResultRow>(
+  text: string,
+  params: unknown[] = []
+): Promise<T[]> {
+  const result = await pool.query<T>(text, params);
+  return result.rows;
+}
 
-CREATE TABLE IF NOT EXISTS products (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  price REAL NOT NULL,
-  unit TEXT NOT NULL DEFAULT 'kg',
-  location TEXT NOT NULL,
-  quantity REAL,
-  description TEXT,
-  image TEXT NOT NULL,
-  farmerId TEXT,
-  farmerName TEXT NOT NULL,
-  farmerEmail TEXT,
-  createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (farmerId) REFERENCES users(id) ON DELETE SET NULL
-);
+export async function queryOne<T extends QueryResultRow = QueryResultRow>(
+  text: string,
+  params: unknown[] = []
+): Promise<T | undefined> {
+  const result = await pool.query<T>(text, params);
+  return result.rows[0];
+}
 
-CREATE TABLE IF NOT EXISTS orders (
-  id TEXT PRIMARY KEY,
-  productId TEXT NOT NULL,
-  productName TEXT NOT NULL,
-  farmerName TEXT NOT NULL,
-  farmerEmail TEXT,
-  buyerId TEXT,
-  buyerName TEXT NOT NULL,
-  buyerEmail TEXT NOT NULL,
-  quantity REAL NOT NULL,
-  pricePerKg REAL NOT NULL,
-  totalPrice REAL NOT NULL,
-  address TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending','Accepted','Rejected','Completed')),
-  createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (productId) REFERENCES products(id) ON DELETE CASCADE,
-  FOREIGN KEY (buyerId) REFERENCES users(id) ON DELETE SET NULL
-);
+export async function transaction<T>(
+  callback: (client: PoolClient) => Promise<T>
+): Promise<T> {
+  const client = await pool.connect();
 
-CREATE TABLE IF NOT EXISTS contact_requests (
-  id TEXT PRIMARY KEY,
-  productId TEXT NOT NULL,
-  productName TEXT NOT NULL,
-  farmerName TEXT NOT NULL,
-  buyerId TEXT,
-  buyerName TEXT NOT NULL,
-  buyerEmail TEXT NOT NULL,
-  message TEXT NOT NULL,
-  createdAt TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (productId) REFERENCES products(id) ON DELETE CASCADE,
-  FOREIGN KEY (buyerId) REFERENCES users(id) ON DELETE SET NULL
-);
-`);
+  try {
+    await client.query("BEGIN");
+
+    const result = await callback(client);
+
+    await client.query("COMMIT");
+
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
 export function newId(): string {
   return randomUUID();

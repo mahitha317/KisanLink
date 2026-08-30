@@ -1,7 +1,8 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { db, newId, UserRow } from "../db";
+import { randomUUID } from "crypto";
+import { query, queryOne, UserRow } from "../db";
 import { signToken } from "../utils/jwt";
 import { requireAuth } from "../middleware/auth";
 
@@ -18,6 +19,8 @@ function toPublicUser(user: UserRow) {
   };
 }
 
+// ---------- Register ----------
+
 const registerSchema = z.object({
   name: z.string().min(1),
   email: z.string().email(),
@@ -28,34 +31,114 @@ const registerSchema = z.object({
 });
 
 router.post("/register", async (req, res) => {
-  const parsed = registerSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.errors[0]?.message || "Invalid input" });
+  try {
+    const parsed = registerSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        error:
+          parsed.error.errors[0]?.message || "Invalid input",
+      });
+    }
+
+    const {
+      name,
+      email,
+      phone,
+      location,
+      password,
+      role,
+    } = parsed.data;
+
+    const normalizedEmail = email.toLowerCase();
+
+    // Check whether account already exists
+    const existing = await queryOne<UserRow>(
+      `SELECT
+        "id",
+        "name",
+        "email",
+        "phone",
+        "location",
+        "passwordHash",
+        "role",
+        "createdAt"
+       FROM users
+       WHERE "email" = $1`,
+      [normalizedEmail]
+    );
+
+    if (existing) {
+      return res.status(409).json({
+        error: "An account with this email already exists.",
+      });
+    }
+
+    // Hash password
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    // Generate user ID
+    const id = randomUUID();
+
+    // Insert user into Supabase PostgreSQL
+    await query(
+      `INSERT INTO users
+        ("id", "name", "email", "phone", "location", "passwordHash", "role")
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        id,
+        name,
+        normalizedEmail,
+        phone,
+        location,
+        passwordHash,
+        role,
+      ]
+    );
+
+    // Get newly created user
+    const user = await queryOne<UserRow>(
+      `SELECT
+        "id",
+        "name",
+        "email",
+        "phone",
+        "location",
+        "passwordHash",
+        "role",
+        "createdAt"
+       FROM users
+       WHERE "id" = $1`,
+      [id]
+    );
+
+    if (!user) {
+      return res.status(500).json({
+        error: "User could not be created.",
+      });
+    }
+
+    // Create JWT
+    const token = signToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
+    return res.status(201).json({
+      token,
+      user: toPublicUser(user),
+    });
+  } catch (error) {
+    console.error("Registration error:", error);
+
+    return res.status(500).json({
+      error: "Could not create account.",
+    });
   }
-  const { name, email, phone, location, password, role } = parsed.data;
-  const normalizedEmail = email.toLowerCase();
-
-  const existing = db
-    .prepare("SELECT * FROM users WHERE email = ?")
-    .get(normalizedEmail) as UserRow | undefined;
-
-  if (existing) {
-    return res.status(409).json({ error: "An account with this email already exists." });
-  }
-
-  const passwordHash = await bcrypt.hash(password, 10);
-  const id = newId();
-
-  db.prepare(
-    `INSERT INTO users (id, name, email, phone, location, passwordHash, role)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, name, normalizedEmail, phone, location, passwordHash, role);
-
-  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow;
-  const token = signToken({ userId: user.id, email: user.email, role: user.role });
-
-  res.status(201).json({ token, user: toPublicUser(user) });
 });
+
+// ---------- Login ----------
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -64,35 +147,109 @@ const loginSchema = z.object({
 });
 
 router.post("/login", async (req, res) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.errors[0]?.message || "Invalid input" });
+  try {
+    const parsed = loginSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        error:
+          parsed.error.errors[0]?.message || "Invalid input",
+      });
+    }
+
+    const {
+      email,
+      password,
+      role,
+    } = parsed.data;
+
+    const user = await queryOne<UserRow>(
+      `SELECT
+        "id",
+        "name",
+        "email",
+        "phone",
+        "location",
+        "passwordHash",
+        "role",
+        "createdAt"
+       FROM users
+       WHERE "email" = $1`,
+      [email.toLowerCase()]
+    );
+
+    // Check account and role
+    if (!user || user.role !== role) {
+      return res.status(401).json({
+        error: "Invalid email, password, or account type.",
+      });
+    }
+
+    // Check password
+    const valid = await bcrypt.compare(
+      password,
+      user.passwordHash
+    );
+
+    if (!valid) {
+      return res.status(401).json({
+        error: "Invalid email, password, or account type.",
+      });
+    }
+
+    // Create JWT
+    const token = signToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
+    return res.json({
+      token,
+      user: toPublicUser(user),
+    });
+  } catch (error) {
+    console.error("Login error:", error);
+
+    return res.status(500).json({
+      error: "Could not log in.",
+    });
   }
-  const { email, password, role } = parsed.data;
-
-  const user = db
-    .prepare("SELECT * FROM users WHERE email = ?")
-    .get(email.toLowerCase()) as UserRow | undefined;
-
-  if (!user || user.role !== role) {
-    return res.status(401).json({ error: "Invalid email, password, or account type." });
-  }
-
-  const valid = await bcrypt.compare(password, user.passwordHash);
-  if (!valid) {
-    return res.status(401).json({ error: "Invalid email, password, or account type." });
-  }
-
-  const token = signToken({ userId: user.id, email: user.email, role: user.role });
-  res.json({ token, user: toPublicUser(user) });
 });
 
-router.get("/me", requireAuth, (req, res) => {
-  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(req.user!.userId) as
-    | UserRow
-    | undefined;
-  if (!user) return res.status(404).json({ error: "User not found" });
-  res.json(toPublicUser(user));
+// ---------- Current User ----------
+
+router.get("/me", requireAuth, async (req, res) => {
+  try {
+    const user = await queryOne<UserRow>(
+      `SELECT
+        "id",
+        "name",
+        "email",
+        "phone",
+        "location",
+        "passwordHash",
+        "role",
+        "createdAt"
+       FROM users
+       WHERE "id" = $1`,
+      [req.user!.userId]
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        error: "User not found",
+      });
+    }
+
+    return res.json(toPublicUser(user));
+  } catch (error) {
+    console.error("Get user error:", error);
+
+    return res.status(500).json({
+      error: "Could not get user.",
+    });
+  }
 });
 
 export default router;
