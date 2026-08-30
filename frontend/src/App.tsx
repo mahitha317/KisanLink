@@ -8,6 +8,7 @@ import { Orders } from "./pages/Orders";
 import { FarmerDashboard } from "./pages/FarmerDashboard";
 import { BuyerDashboard } from "./pages/BuyerDashboard";
 import { Register } from "./pages/Register";
+import { PricePrediction } from "./pages/PricePrediction";
 
 import { Home } from "./pages/Home";
 import { Products } from "./pages/Products";
@@ -35,11 +36,17 @@ const App = () => {
           <Route
   path="/buyer-dashboard"
   element={<BuyerDashboard />}
+  
           
+/>
+<Route
+  path="/price-prediction"
+  element={<PricePrediction />}
 />
 <Route
   path="/edit-product/:id"
   element={<EditProduct />}
+  
 />
         </Routes>
 

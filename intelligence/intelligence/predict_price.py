@@ -3,7 +3,7 @@ import joblib
 
 
 # Load trained model
-MODEL_FILE = "intelligence/kisanlink_price_model.pkl"
+MODEL_FILE = "intelligence/intelligence/kisanlink_price_model.pkl"
 model = joblib.load(MODEL_FILE)
 
 

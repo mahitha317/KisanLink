@@ -1,300 +1,213 @@
-# ============================================================
-# KISANLINK - ML FAIR PRICE PREDICTION
-# ============================================================
-
 import pandas as pd
-import numpy as np
 import joblib
 
-from sklearn.model_selection import train_test_split
-from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+# ============================================================
+# KISANLINK - PRICE PREDICTION
+# ============================================================
+
+MODEL_FILE = "intelligence/kisanlink_price_model.pkl"
+
+DATA_FILE = (
+    "intelligence/intelligence/"
+    "agmarknet_india_historical_prices_2024_2025.csv"
+)
 
 
 # ============================================================
-# 1. LOAD DATA
+# LOAD MODEL
 # ============================================================
 
-DATA_FILE = "intelligence/intelligence/agmarknet_india_historical_prices_2024_2025.csv"
+print("Loading AI model...")
+
+model = joblib.load(MODEL_FILE)
+
+print("Model loaded successfully.")
+
+
+# ============================================================
+# LOAD DATA FOR VALIDATION
+# ============================================================
 
 print("Loading dataset...")
 
 df = pd.read_csv(DATA_FILE)
 
-print(f"Rows loaded: {len(df):,}")
+# Clean column names
+df.columns = df.columns.str.strip()
 
 
 # ============================================================
-# 2. CLEAN COLUMN NAMES
+# FUNCTION TO FIND EXACT DATASET VALUE
 # ============================================================
 
-df.columns = [
-    column.strip()
-    for column in df.columns
-]
+def find_exact_value(column, user_value):
+
+    user_value = str(user_value).strip().lower()
+
+    values = df[column].dropna().unique()
+
+    for value in values:
+
+        if str(value).strip().lower() == user_value:
+            return value
+
+    return None
 
 
 # ============================================================
-# 3. CONVERT DATE
+# INPUT
 # ============================================================
 
-df["Price Date"] = pd.to_datetime(
-    df["Price Date"],
+print("\n================================")
+print("       KISANLINK PRICE AI")
+print("================================")
+
+state_input = input("State: ")
+district_input = input("District: ")
+market_input = input("Market: ")
+commodity_input = input("Crop/Commodity: ")
+variety_input = input("Variety: ")
+grade_input = input("Grade: ")
+date_input = input("Date (YYYY-MM-DD): ")
+
+
+# ============================================================
+# FIND EXACT VALUES
+# ============================================================
+
+state = find_exact_value(
+    "State",
+    state_input
+)
+
+district = find_exact_value(
+    "District Name",
+    district_input
+)
+
+market = find_exact_value(
+    "Market Name",
+    market_input
+)
+
+commodity = find_exact_value(
+    "Commodity",
+    commodity_input
+)
+
+variety = find_exact_value(
+    "Variety",
+    variety_input
+)
+
+grade = find_exact_value(
+    "Grade",
+    grade_input
+)
+
+
+# ============================================================
+# VALIDATION
+# ============================================================
+
+if state is None:
+    print("\n❌ State not found in dataset.")
+    exit()
+
+if district is None:
+    print("\n❌ District not found in dataset.")
+    exit()
+
+if market is None:
+    print("\n❌ Market not found in dataset.")
+    exit()
+
+if commodity is None:
+    print("\n❌ Commodity not found in dataset.")
+    exit()
+
+if variety is None:
+    print("\n❌ Variety not found in dataset.")
+    exit()
+
+if grade is None:
+    print("\n❌ Grade not found in dataset.")
+    exit()
+
+
+# ============================================================
+# DATE
+# ============================================================
+
+date = pd.to_datetime(
+    date_input,
     errors="coerce"
 )
 
+if pd.isna(date):
 
-# Remove invalid dates
-df = df.dropna(subset=["Price Date"])
-
-
-# ============================================================
-# 4. CREATE DATE FEATURES
-# ============================================================
-
-df["Year"] = df["Price Date"].dt.year
-df["Month"] = df["Price Date"].dt.month
-df["Day"] = df["Price Date"].dt.day
-df["DayOfWeek"] = df["Price Date"].dt.dayofweek
+    print("\n❌ Invalid date.")
+    print("Use format: YYYY-MM-DD")
+    exit()
 
 
 # ============================================================
-# 5. REMOVE INVALID PRICES
+# CREATE FEATURES
 # ============================================================
 
-target = "Modal Price (Rs./Quintal)"
+input_data = pd.DataFrame([{
 
-df = df.dropna(
-    subset=[target]
-)
+    "State": state,
 
-df = df[
-    df[target] > 0
-]
+    "District Name": district,
 
+    "Market Name": market,
 
-# ============================================================
-# 6. SELECT FEATURES
-# ============================================================
+    "Commodity": commodity,
 
-features = [
-    "State",
-    "District Name",
-    "Market Name",
-    "Commodity",
-    "Variety",
-    "Grade",
-    "Year",
-    "Month",
-    "Day",
-    "DayOfWeek"
-]
+    "Variety": variety,
 
-X = df[features]
+    "Grade": grade,
 
-y = df[target]
+    "Year": date.year,
+
+    "Month": date.month,
+
+    "Day": date.day,
+
+    "DayOfWeek": date.dayofweek
+}])
 
 
 # ============================================================
-# 7. TRAIN / TEST SPLIT
+# PREDICT
 # ============================================================
 
-print("Splitting data...")
+predicted_price = model.predict(
+    input_data
+)[0]
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.20,
-    random_state=42
-)
 
-print(f"Training rows: {len(X_train):,}")
-print(f"Testing rows:  {len(X_test):,}")
+price_per_kg = predicted_price / 100
 
 
 # ============================================================
-# 8. CATEGORICAL FEATURES
+# OUTPUT
 # ============================================================
 
-categorical_features = [
-    "State",
-    "District Name",
-    "Market Name",
-    "Commodity",
-    "Variety",
-    "Grade"
-]
-
-numeric_features = [
-    "Year",
-    "Month",
-    "Day",
-    "DayOfWeek"
-]
-
-
-# ============================================================
-# 9. PREPROCESSING
-# ============================================================
-
-preprocessor = ColumnTransformer(
-    transformers=[
-        (
-            "categorical",
-            OneHotEncoder(
-                handle_unknown="ignore"
-            ),
-            categorical_features
-        ),
-
-        (
-            "numeric",
-            "passthrough",
-            numeric_features
-        )
-    ]
-)
-
-
-# ============================================================
-# 10. ML MODEL
-# ============================================================
-
-model = RandomForestRegressor(
-    n_estimators=100,
-    max_depth=20,
-    random_state=42,
-    n_jobs=-1
-)
-
-
-# ============================================================
-# 11. CREATE PIPELINE
-# ============================================================
-
-pipeline = Pipeline(
-    steps=[
-        (
-            "preprocessor",
-            preprocessor
-        ),
-
-        (
-            "model",
-            model
-        )
-    ]
-)
-
-
-# ============================================================
-# 12. TRAIN
-# ============================================================
-
-print("\nTraining ML model...")
-
-pipeline.fit(
-    X_train,
-    y_train
-)
-
-print("Training completed!")
-
-
-# ============================================================
-# 13. TEST MODEL
-# ============================================================
-
-print("\nEvaluating model...")
-
-predictions = pipeline.predict(
-    X_test
-)
-
-
-# ============================================================
-# 14. METRICS
-# ============================================================
-
-mae = mean_absolute_error(
-    y_test,
-    predictions
-)
-
-rmse = np.sqrt(
-    mean_squared_error(
-        y_test,
-        predictions
-    )
-)
-
-r2 = r2_score(
-    y_test,
-    predictions
-)
-
-
-print("\n==============================")
-print("       MODEL PERFORMANCE")
-print("==============================")
+print("\n================================")
+print("       PRICE PREDICTION")
+print("================================")
 
 print(
-    f"MAE  : ₹{mae:.2f} / quintal"
+    f"Predicted market price: "
+    f"₹{predicted_price:.2f} / quintal"
 )
 
 print(
-    f"RMSE : ₹{rmse:.2f} / quintal"
+    f"Predicted market price: "
+    f"₹{price_per_kg:.2f} / kg"
 )
 
-print(
-    f"R²   : {r2:.4f}"
-)
-
-print("==============================")
-
-
-# ============================================================
-# 15. SAVE MODEL
-# ============================================================
-
-MODEL_FILE = "intelligence/kisanlink_price_model.pkl"
-
-joblib.dump(
-    pipeline,
-    MODEL_FILE
-)
-
-print(
-    f"\nModel saved to: {MODEL_FILE}"
-)
-
-
-# ============================================================
-# 16. SHOW SAMPLE PREDICTIONS
-# ============================================================
-
-print("\nSample predictions:")
-
-sample = X_test.head(10)
-
-sample_predictions = pipeline.predict(
-    sample
-)
-
-for i in range(
-    min(10, len(sample))
-):
-
-    actual = y_test.iloc[i]
-    predicted = sample_predictions[i]
-
-    print(
-        f"Actual: ₹{actual:.0f}/quintal "
-        f"| Predicted: ₹{predicted:.0f}/quintal"
-    )
-
-
-print("\nML PRICE MODEL READY!")
+print("================================")
