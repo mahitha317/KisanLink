@@ -9,3 +9,12 @@ node_modules/
 
 dist/
 build/
+# ML dataset
+*.csv
+
+# Trained ML model
+*.pkl
+
+# Python cache
+__pycache__/
+*.pyc
