@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 export const PricePrediction = () => {
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     state: "",
     district: "",
@@ -71,14 +73,31 @@ export const PricePrediction = () => {
   };
 
   return (
-    <div
+  <div
+    style={{
+      maxWidth: "800px",
+      margin: "40px auto",
+      padding: "20px",
+    }}
+  >
+
+    <button
+      type="button"
+      onClick={() => navigate("/farmer-dashboard", { replace: true })}
       style={{
-        maxWidth: "800px",
-        margin: "40px auto",
-        padding: "20px",
+        marginBottom: "20px",
+        padding: "10px 16px",
+        border: "1px solid #ccc",
+        borderRadius: "8px",
+        background: "white",
+        cursor: "pointer",
+        fontWeight: "600",
       }}
     >
-      <h1>🌾 KisanLink Price Prediction</h1>
+      ← Back to Dashboard
+    </button>
+
+    <h1>🌾 KisanLink Price Prediction</h1>
 
       <p>
         Get an estimated market price for your

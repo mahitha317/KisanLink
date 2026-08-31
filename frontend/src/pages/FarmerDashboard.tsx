@@ -99,22 +99,29 @@ export function FarmerDashboard() {
             </p>
           </div>
 
-          <div className="flex gap-3 flex-wrap">
-            <Link
-              to="/sell"
-              className="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700"
-            >
-              + Add Produce
-            </Link>
+         <div className="flex gap-3 flex-wrap">
+  <Link
+    to="/sell"
+    className="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700"
+  >
+    + Add Produce
+  </Link>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="border border-red-500 text-red-500 px-6 py-3 rounded-lg font-semibold hover:bg-red-50"
-            >
-              Logout
-            </button>
-          </div>
+  <Link
+    to="/price-prediction"
+    className="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700"
+  >
+    🤖 AI Fair Price Predictor
+  </Link>
+
+  <button
+    type="button"
+    onClick={handleLogout}
+    className="border border-red-500 text-red-500 px-6 py-3 rounded-lg font-semibold hover:bg-red-50"
+  >
+    Logout
+  </button>
+</div>
         </div>
 
         {/* Summary Cards */}
@@ -438,7 +445,7 @@ export function FarmerDashboard() {
             Quick Actions
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
 
             <Link
               to="/sell"
@@ -490,7 +497,22 @@ export function FarmerDashboard() {
                 View your orders.
               </p>
             </Link>
+<Link
+  to="/price-prediction"
+  className="border border-blue-200 rounded-xl p-6 hover:shadow-md hover:border-blue-400 transition"
+>
+  <div className="text-3xl mb-3">
+    🤖
+  </div>
 
+  <h3 className="text-xl font-semibold">
+    AI Fair Price Predictor
+  </h3>
+
+  <p className="text-gray-600 mt-2">
+    Get an estimated fair market price for your crop.
+  </p>
+</Link>
           </div>
         </div>
 

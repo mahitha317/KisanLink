@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchProducts } from "@/lib/api";
+import { useNavigate } from "react-router-dom";
 
 export function Products() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState("All");
   const [maxPrice, setMaxPrice] = useState("");
@@ -31,6 +33,16 @@ export function Products() {
   return (
     <div className="min-h-screen bg-background py-10 px-6">
       <div className="max-w-7xl mx-auto">
+       
+  <button
+    type="button"
+    onClick={() => navigate("/farmer-dashboard", { replace: true })}
+    className="mb-6 flex items-center gap-2 text-gray-600 hover:text-green-600 font-semibold"
+  >
+    ← Back to Dashboard
+  </button>
+
+ 
 
         {/* Heading */}
         <div className="text-center mb-10">

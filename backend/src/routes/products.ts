@@ -17,6 +17,35 @@ const router = Router();
 const DEFAULT_IMAGE =
   "https://images.unsplash.com/photo-1542838132-92c53300491e?w=800";
 
+const getProductImage = (name: string) => {
+  const product = name.toLowerCase();
+
+  if (product.includes("potato")) {
+    return "https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800";
+  }
+
+  if (product.includes("rice")) {
+    return "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?w=800";
+  }
+
+  if (product.includes("tomato")) {
+    return "https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=800";
+  }
+
+  if (product.includes("banana")) {
+    return "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=800";
+  }
+
+  if (product.includes("wheat")) {
+    return "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800";
+  }
+
+  if (product.includes("onion")) {
+    return "https://images.unsplash.com/photo-1508747703725-7197776375106?w=800";
+  }
+
+  return DEFAULT_IMAGE;
+};
 // GET /api/products?search=&location=&maxPrice=
 router.get("/", async (req, res) => {
   try {
@@ -200,7 +229,7 @@ router.post(
           location,
           quantity ?? null,
           description ?? null,
-          image || DEFAULT_IMAGE,
+          image || getProductImage(name),
           farmer.id,
           farmer.name,
           farmer.email,
