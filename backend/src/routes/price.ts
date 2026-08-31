@@ -3,16 +3,25 @@ import { spawn } from "child_process";
 import path from "path";
 
 const router = express.Router();
+
+// Use normal Python on Windows and the virtual-environment Python on Render/Linux.
+const pythonCommand =
+  process.platform === "win32"
+    ? "python"
+    : "/app/intelligence/.venv/bin/python";
+
+// ============================================================
+// AI PREDICTION OPTIONS
+// ============================================================
+
 router.get("/options", (req, res) => {
   const pythonScript = path.join(
     __dirname,
     "../../../intelligence/intelligence/options_api.py"
   );
 
-const pythonCommand =
-  process.platform === "win32" ? "python" : "python3";
+  const python = spawn(pythonCommand, [pythonScript]);
 
-const python = spawn(pythonCommand, [pythonScript]);
   let output = "";
   let errorOutput = "";
 
@@ -46,8 +55,13 @@ const python = spawn(pythonCommand, [pythonScript]);
   });
 });
 
+// ============================================================
+// AI PRICE PREDICTION
+// ============================================================
+
 router.post("/predict", (req, res) => {
-    console.log("AI INPUT RECEIVED:", req.body);
+  console.log("AI INPUT RECEIVED:", req.body);
+
   const {
     state,
     district,
@@ -73,14 +87,14 @@ router.post("/predict", (req, res) => {
     });
   }
 
-  
+  // Path to Python prediction script
   const pythonScript = path.join(
-  __dirname,
-  "../../../intelligence/intelligence/predict_api.py"
-);
+    __dirname,
+    "../../../intelligence/intelligence/predict_api.py"
+  );
 
-  // Start Python
-  const python = spawn("python", [pythonScript]);
+  // Start Python using the correct environment
+  const python = spawn(pythonCommand, [pythonScript]);
 
   let output = "";
   let errorOutput = "";
