@@ -9,8 +9,10 @@ router.get("/options", (req, res) => {
     "../../../intelligence/intelligence/options_api.py"
   );
 
-  const python = spawn("python", [pythonScript]);
+const pythonCommand =
+  process.platform === "win32" ? "python" : "python3";
 
+const python = spawn(pythonCommand, [pythonScript]);
   let output = "";
   let errorOutput = "";
 
