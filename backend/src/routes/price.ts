@@ -3,6 +3,46 @@ import { spawn } from "child_process";
 import path from "path";
 
 const router = express.Router();
+router.get("/options", (req, res) => {
+  const pythonScript = path.join(
+    __dirname,
+    "../../../intelligence/intelligence/options_api.py"
+  );
+
+  const python = spawn("python", [pythonScript]);
+
+  let output = "";
+  let errorOutput = "";
+
+  python.stdout.on("data", (data) => {
+    output += data.toString();
+  });
+
+  python.stderr.on("data", (data) => {
+    errorOutput += data.toString();
+  });
+
+  python.on("close", (code) => {
+    if (code !== 0) {
+      console.error("Options Python error:", errorOutput);
+
+      return res.status(500).json({
+        error: "Could not load prediction options",
+      });
+    }
+
+    try {
+      const result = JSON.parse(output);
+      return res.json(result);
+    } catch (error) {
+      console.error("Invalid options response:", output);
+
+      return res.status(500).json({
+        error: "Invalid options response",
+      });
+    }
+  });
+});
 
 router.post("/predict", (req, res) => {
     console.log("AI INPUT RECEIVED:", req.body);
