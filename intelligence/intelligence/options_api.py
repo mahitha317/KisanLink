@@ -34,7 +34,7 @@ try:
         (df["Commodity"] != "")
     ]
 
-    # Remove duplicate combinations
+    
     df = df.drop_duplicates()
 
     result = df.to_dict(orient="records")

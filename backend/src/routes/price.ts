@@ -71,7 +71,7 @@ router.post("/predict", (req, res) => {
     });
   }
 
-  // Path to Python prediction script
+  
   const pythonScript = path.join(
   __dirname,
   "../../../intelligence/intelligence/predict_api.py"
