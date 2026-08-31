@@ -9,6 +9,7 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"farmer" | "buyer">("farmer");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,8 +40,15 @@ export function Login() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-6 py-10">
+   return (
+  <div className="min-h-screen bg-background flex items-center justify-center px-6 py-10">
+    <button
+      type="button"
+      onClick={() => navigate("/")}
+      className="fixed top-6 left-6 inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 font-semibold text-gray-700 shadow-sm transition hover:border-green-500 hover:text-green-600"
+    >
+      ← Back to Home
+    </button>
       <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
 
         <div className="text-center mb-8">
@@ -111,13 +119,24 @@ export function Login() {
               Password
             </label>
 
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full border rounded-lg p-3"
-            />
+           <div className="relative">
+  <input
+    type={showPassword ? "text" : "password"}
+    value={password}
+    onChange={(e) => setPassword(e.target.value)}
+    placeholder="Enter your password"
+    className="w-full border rounded-lg p-3 pr-12"
+  />
+
+  <button
+    type="button"
+    onClick={() => setShowPassword(!showPassword)}
+    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-green-600"
+    aria-label={showPassword ? "Hide password" : "Show password"}
+  >
+    {showPassword ? "🙈" : "👁️"}
+  </button>
+</div>
           </div>
 
           <button

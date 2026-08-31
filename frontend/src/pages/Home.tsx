@@ -1,6 +1,5 @@
 import { Header } from '../components/Header';
 import { Hero } from '../components/Hero';
-import { SearchBar } from '../components/SearchBar';
 import { FeaturedProducts } from '../components/FeaturedProducts';
 import { Benefits } from '../components/Benefits';
 import { HowItWorks } from '../components/HowItWorks';
@@ -16,7 +15,6 @@ export function Home() {
         
         <section className="py-8 bg-white">
           <div className="max-w-7xl mx-auto px-6">
-            <SearchBar />
           </div>
         </section>
         

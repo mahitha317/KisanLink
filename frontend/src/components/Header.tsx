@@ -1,5 +1,4 @@
 import { Logo } from './Logo';
-import { Button } from './Button';
 import { navItems } from '../data/mockData';
 import type { NavItem } from '../types';
 import { Link } from 'react-router-dom';
@@ -25,10 +24,6 @@ export function Header({ items = navItems }: HeaderProps) {
             </Link>
           ))}
         </nav>
-
-        <Button variant="primary" size="small">
-          Get Started
-        </Button>
       </div>
     </header>
   );
