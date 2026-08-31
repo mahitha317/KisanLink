@@ -130,7 +130,7 @@ export const PricePrediction = () => {
       .map((item) => item.Grade)
   );
 
-  // Handle dropdown changes
+
   const handleSelectChange = (
     e: React.ChangeEvent<HTMLSelectElement>
   ) => {
